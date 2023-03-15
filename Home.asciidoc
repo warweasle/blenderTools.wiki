@@ -1,0 +1,113 @@
+// RulesBasedSystem.cpp : This file contains the 'main' function. Program execution begins and ends there.
+//
+
+#include <iostream>
+#include <stack>
+
+#include <map>
+#include "RulesBasedSystem.h"
+
+using namespace std;
+
+#ifndef MY_CLASS_H
+#define MY_CLASS_H
+
+template<typename T>
+class SharedPointerToPointer {
+
+public: 
+
+    T* p;
+    bool deleteMe = true;
+    static std::map<T*, unsigned int> mmap;
+
+
+    unsigned int incf(unsigned int amount = 1) {
+
+        if (p == NULL || deleteMe == false) return 0;
+
+        if (mmap.find(p) == mmap.end()) {
+            mmap[p] = amount;
+            return amount;
+        }
+
+        mmap[p] += amount;
+        return mmap[p];
+    }
+
+    unsigned int decf(unsigned int amount = 1) {
+
+        if (p == NULL || deleteMe == false) return 0;
+
+        if (mmap.find(p) == mmap.end()) {
+            // This is an error!!!
+            cout << "THERE WAS AN ERROR TRYING TO DELETE SOMETHING!!!!" << endl;
+            return -1;
+        }
+
+        // if there are no more references, then delete....
+        if (mmap[p] <= amount) {
+
+            cout << "Deleting " << p << endl;
+            mmap.erase(p);
+
+            delete p;
+            return 0;
+        }
+
+        mmap[p] -= amount;
+        return mmap[p];
+    }
+
+    ~SharedPointerToPointer() {
+        decf();
+    }
+
+public:
+    SharedPointerToPointer() : p(NULL), deleteMe(false) {}
+
+    SharedPointerToPointer(T& value) : p(&value), deleteMe(false) {
+        incf();
+    }
+
+    SharedPointerToPointer(T* value) : p(value), deleteMe(false) {
+        incf();
+    }
+
+    // concept : T provides T::T(const T2&)
+    template<typename T2>
+    SharedPointerToPointer(const T2& value) : p(new T(value)), deleteMe(true) {
+        incf();
+    }
+
+    SharedPointerToPointer(const SharedPointerToPointer<T>& other) : p(other.p), deleteMe(other.deleteMe) {
+        incf();
+    }
+};
+
+template<typename T>
+std::map<T*, unsigned int> SharedPointerToPointer<T>::mmap; // definition of the static map
+
+#endif // MY_CLASS_H
+
+template<typename T>
+void printPP(SharedPointerToPointer<T>& pp) {
+    cout << "test1 = " << *pp.p << "(" << pp.p << ")" << endl;
+}
+
+int main()
+{
+   SharedPointerToPointer<int> test1(1);
+    printPP(test1);
+    
+    int a = 2;
+    cout << "a location = " << &a << endl;
+
+    a = 55;
+
+    SharedPointerToPointer<int> test2(a);
+    printPP(test2);
+
+    SharedPointerToPointer<int> test3(&a);
+    printPP(test3);
+}
